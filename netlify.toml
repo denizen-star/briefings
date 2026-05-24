@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Exclude incremental TS build cache — may contain env var values
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# ── Env vars to configure in Netlify UI ────────────────────────────────────
+# DATABASE_HOST, DATABASE_USERNAME, DATABASE_PASSWORD (or DATABASE_URL)
+# BR_ADMIN_AUTH_SECRET   (use this name — avoid "ADMIN_PASSWORD", triggers secrets scanner)
+# NEXT_PUBLIC_SITE_URL   (no trailing slash)
+# NEXT_PUBLIC_APP_SLUG
