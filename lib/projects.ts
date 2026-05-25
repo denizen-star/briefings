@@ -234,3 +234,142 @@ export async function projectHasStoryboardMedia(projectId: number): Promise<bool
   if (layout_config) return Number(cell_count) > 0;
   return Number(legacy_count) > 0;
 }
+
+// ─── Admin types ──────────────────────────────────────────────────────────────
+
+export type AdminVaultLink = {
+  token:                       string;
+  expires_at:                  string;
+  has_password:                boolean;
+  storyboard_visible:          boolean;
+  storyboard_comments_allowed: boolean;
+  fittings_visible:            boolean;
+  fittings_comments_allowed:   boolean;
+};
+
+export type AdminProject = {
+  id:            number;
+  title:         string;
+  client_name:   string | null;
+  description:   string | null;
+  sort_order:    number;
+  created_at:    string;
+  layout_config: string | null;
+  theme_config:  string | null;
+  vault_link:    AdminVaultLink | null;
+};
+
+// ─── Admin queries ────────────────────────────────────────────────────────────
+
+export async function getAdminProjects(): Promise<AdminProject[]> {
+  if (!DB_ENABLED) return [];
+
+  type Row = {
+    id:                          number;
+    title:                       string;
+    client_name:                 string | null;
+    description:                 string | null;
+    sort_order:                  number;
+    created_at:                  string;
+    layout_config:               unknown;
+    theme_config:                unknown;
+    vl_token:                    string | null;
+    vl_expires_at:               string | null;
+    vl_has_password:             number | null;
+    vl_storyboard_visible:       number | null;
+    vl_storyboard_comments:      number | null;
+    vl_fittings_visible:         number | null;
+    vl_fittings_comments:        number | null;
+  };
+
+  const rows = await adminQuery<Row>(
+    `SELECT
+       p.id, p.title, p.client_name, p.description, p.sort_order, p.created_at,
+       p.layout_config, p.theme_config,
+       vl.token           AS vl_token,
+       vl.expires_at      AS vl_expires_at,
+       (vl.password_hash IS NOT NULL) AS vl_has_password,
+       vl.storyboard_visible          AS vl_storyboard_visible,
+       vl.storyboard_comments_allowed AS vl_storyboard_comments,
+       vl.fittings_visible            AS vl_fittings_visible,
+       vl.fittings_comments_allowed   AS vl_fittings_comments
+     FROM br_projects p
+     LEFT JOIN br_vault_links vl ON vl.project_id = p.id
+     ORDER BY p.sort_order ASC, p.id DESC`
+  );
+
+  return (rows ?? []).map(rowToAdminProject);
+}
+
+export async function getAdminProject(id: number): Promise<AdminProject | null> {
+  if (!DB_ENABLED) return null;
+
+  type Row = {
+    id:                          number;
+    title:                       string;
+    client_name:                 string | null;
+    description:                 string | null;
+    sort_order:                  number;
+    created_at:                  string;
+    layout_config:               unknown;
+    theme_config:                unknown;
+    vl_token:                    string | null;
+    vl_expires_at:               string | null;
+    vl_has_password:             number | null;
+    vl_storyboard_visible:       number | null;
+    vl_storyboard_comments:      number | null;
+    vl_fittings_visible:         number | null;
+    vl_fittings_comments:        number | null;
+  };
+
+  const rows = await adminQuery<Row>(
+    `SELECT
+       p.id, p.title, p.client_name, p.description, p.sort_order, p.created_at,
+       p.layout_config, p.theme_config,
+       vl.token           AS vl_token,
+       vl.expires_at      AS vl_expires_at,
+       (vl.password_hash IS NOT NULL) AS vl_has_password,
+       vl.storyboard_visible          AS vl_storyboard_visible,
+       vl.storyboard_comments_allowed AS vl_storyboard_comments,
+       vl.fittings_visible            AS vl_fittings_visible,
+       vl.fittings_comments_allowed   AS vl_fittings_comments
+     FROM br_projects p
+     LEFT JOIN br_vault_links vl ON vl.project_id = p.id
+     WHERE p.id = ?
+     LIMIT 1`,
+    [id]
+  );
+
+  if (!rows || rows.length === 0) return null;
+  return rowToAdminProject(rows[0]);
+}
+
+function rowToAdminProject(row: {
+  id: number; title: string; client_name: string | null;
+  description: string | null; sort_order: number; created_at: string;
+  layout_config: unknown; theme_config: unknown;
+  vl_token: string | null; vl_expires_at: string | null;
+  vl_has_password: number | null; vl_storyboard_visible: number | null;
+  vl_storyboard_comments: number | null; vl_fittings_visible: number | null;
+  vl_fittings_comments: number | null;
+}): AdminProject {
+  return {
+    id:            row.id,
+    title:         row.title,
+    client_name:   row.client_name,
+    description:   row.description,
+    sort_order:    row.sort_order,
+    created_at:    row.created_at,
+    layout_config: toJsonString(row.layout_config),
+    theme_config:  toJsonString(row.theme_config),
+    vault_link: row.vl_token ? {
+      token:                       row.vl_token,
+      expires_at:                  row.vl_expires_at ?? "",
+      has_password:                Boolean(row.vl_has_password),
+      storyboard_visible:          Boolean(row.vl_storyboard_visible),
+      storyboard_comments_allowed: Boolean(row.vl_storyboard_comments),
+      fittings_visible:            Boolean(row.vl_fittings_visible),
+      fittings_comments_allowed:   Boolean(row.vl_fittings_comments),
+    } : null,
+  };
+}

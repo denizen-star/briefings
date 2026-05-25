@@ -46,8 +46,10 @@ Copy `.env.example` → `.env.local` and fill in:
 | `DATABASE_HOST` / `DATABASE_USERNAME` / `DATABASE_PASSWORD` | Alt | PlanetScale split credentials |
 | `BR_ADMIN_AUTH_SECRET` | Yes | Admin password + HMAC key (≥32 chars) |
 | `NEXT_PUBLIC_SITE_URL` | Yes | No trailing slash |
-| `NEXT_PUBLIC_APP_SLUG` | Recommended | Analytics context segment |
-| `BR_DEV_ADMIN_BYPASS` | Dev only | Never set in production |
+| `BR_SESSION_TTL_HOURS` | No | Admin cookie TTL; default `8` |
+| `BR_UPLOAD_MAX_MB` | No | Asset upload size limit; default `5` |
+| `BR_DEV_ADMIN_BYPASS` | Dev only | Skips admin auth check — never set in production |
+| `NEXT_PUBLIC_SB_JUSTIFIED_IGNORE_ROW_BAND_MAX` | Dev only | Disables row height cap in justified layout |
 
 ## Stack
 
